@@ -272,6 +272,8 @@ claude mcp add shadcn bunx shadcn@latest mcp
 npx -y @posthog/wizard@latest mcp add
 
 npx -y rea-agents setup --yes --all-detected
+
+stripe agent setup
 ```
 
 ### REA on Fedora

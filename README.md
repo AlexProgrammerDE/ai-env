@@ -101,15 +101,58 @@ EOF
 sudo sysctl -w fs.inotify.max_user_instances=512
 ```
 
-#### Increase swap
+#### Add disk swap as a fallback for zram
+
+Zram stores compressed swap in RAM. Keep Fedora's default zram size of up to
+8 GiB and add a 32 GiB swapfile on disk. Linux uses zram first because it has
+priority 100. The disk swapfile has priority 10.
+
+Run `findmnt -no FSTYPE /` to make sure that the root filesystem is Btrfs.
+Make sure that it has at least 32 GiB free with `df -h /`. Use a separate Btrfs
+subvolume for the swapfile so it does not block snapshots of the root subvolume.
+[Btrfs swapfile documentation](https://btrfs.readthedocs.io/en/latest/Swapfile.html)
+
+If `/swap` does not exist, create the subvolume.
 
 ```bash
-sudo mkdir -p /etc/systemd/zram-generator.conf.d
-sudo tee /etc/systemd/zram-generator.conf.d/99-size.conf >/dev/null <<'EOF'
-[zram0]
-zram-size = 32768
-EOF
+sudo btrfs subvolume create /swap
 ```
+
+If `/swap` already exists, use `sudo btrfs subvolume show /swap` to make sure
+that it is a subvolume. If `/swap/swapfile` does not exist, create it.
+
+```bash
+sudo btrfs filesystem mkswapfile --size 32g /swap/swapfile
+```
+
+If the file is absent from `swapon --show`, activate it. Make sure that
+`swapon --show` lists the file at priority 10 before continuing.
+
+```bash
+sudo swapon --priority 10 /swap/swapfile
+```
+
+Open `/etc/fstab` with `sudoedit /etc/fstab`. Add this entry once to activate
+the swapfile at boot.
+
+```fstab
+/swap/swapfile none swap defaults,pri=10 0 0
+```
+
+Run `sudo findmnt --verify` to make sure that the entry is valid. Then run
+`sudo systemctl daemon-reload`.
+
+If you applied the old 32 GiB zram override, move it aside to restore the
+packaged default at the next boot.
+
+```bash
+sudo mv /etc/systemd/zram-generator.conf.d/99-size.conf \
+  /etc/systemd/zram-generator.conf.d/99-size.conf.disabled
+```
+
+Leave zram active until you reboot. After reboot, run `swapon --show` and make
+sure that it lists `/dev/zram0` at up to 8 GiB with priority 100 and
+`/swap/swapfile` at 32 GiB with priority 10.
 
 #### Keep temporary files off the `/tmp` ramdisk
 

@@ -103,9 +103,9 @@ sudo sysctl -w fs.inotify.max_user_instances=512
 
 #### Add disk swap as a fallback for zram
 
-Zram stores compressed swap in RAM. Keep Fedora's default zram size of up to
-8 GiB and add a 32 GiB swapfile on disk. Linux uses zram first because it has
-priority 100. The disk swapfile has priority 10.
+Zram stores compressed swap in RAM. Use a 16 GiB zram device with zstd
+compression and add a 32 GiB swapfile on disk. Linux uses zram first because it
+has priority 100. The disk swapfile has priority 10.
 
 Run `findmnt -no FSTYPE /` to make sure that the root filesystem is Btrfs.
 Make sure that it has at least 32 GiB free with `df -h /`. Use a separate Btrfs
@@ -142,17 +142,39 @@ the swapfile at boot.
 Run `sudo findmnt --verify` to make sure that the entry is valid. Then run
 `sudo systemctl daemon-reload`.
 
-If you applied the old 32 GiB zram override, move it aside to restore the
-packaged default at the next boot.
+Set the zram size to 16 GiB and use zstd compression. Fedora's default is up
+to 8 GiB with lzo-rle. zstd compresses better for a small CPU cost. This file
+replaces the old 32 GiB override if you applied it.
 
 ```bash
-sudo mv /etc/systemd/zram-generator.conf.d/99-size.conf \
-  /etc/systemd/zram-generator.conf.d/99-size.conf.disabled
+sudo mkdir -p /etc/systemd/zram-generator.conf.d
+sudo tee /etc/systemd/zram-generator.conf.d/99-size.conf >/dev/null <<'EOF'
+[zram0]
+zram-size = 16384
+compression-algorithm = zstd
+EOF
 ```
 
+Tune the kernel for fast swap in RAM. A swappiness of 180 lets the kernel move
+idle pages to zram sooner, so more RAM stays free for the file cache.
+A page-cluster of 0 stops swap readahead, which only helps on disks. Apply the
+values now:
+
+```bash
+sudo tee /etc/sysctl.d/99-local-zram.conf >/dev/null <<'EOF'
+vm.swappiness = 180
+vm.page-cluster = 0
+EOF
+sudo sysctl -p /etc/sysctl.d/99-local-zram.conf
+```
+
+If `swapon --show` often shows the disk swapfile in use, lower
+`vm.swappiness` to 100.
+
 Leave zram active until you reboot. After reboot, run `swapon --show` and make
-sure that it lists `/dev/zram0` at up to 8 GiB with priority 100 and
-`/swap/swapfile` at 32 GiB with priority 10.
+sure that it lists `/dev/zram0` at 16 GiB with priority 100 and
+`/swap/swapfile` at 32 GiB with priority 10. Run
+`cat /sys/block/zram0/comp_algorithm` and make sure that `[zstd]` is selected.
 
 #### Keep temporary files off the `/tmp` ramdisk
 

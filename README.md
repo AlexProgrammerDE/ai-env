@@ -73,6 +73,7 @@ sudo dnf install "$(curl -fsSL https://proton.me/download/current_version_linux.
 
 # Go CLIs
 go install github.com/evilmartians/lefthook/v2@v2.2.2
+go install github.com/hetznercloud/cli/cmd/hcloud@latest
 
 # Rust CLIs
 cargo +stable install openrouter-cli --locked

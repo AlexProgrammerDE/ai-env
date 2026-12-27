@@ -1,0 +1,13 @@
+{
+  "packageRules": [
+    {
+      "description": "Effect patches specific Oxlint and tsrs builds. Test the replacements together.",
+      "matchManagers": ["npm"],
+      "matchPackageNames": ["@effect/tsgo", "oxlint", "tsrs"],
+      "groupName": "Effect toolchain",
+      "groupSlug": "effect-toolchain",
+      "separateMajorMinor": false,
+      "minimumGroupSize": 2
+    }
+  ]
+}

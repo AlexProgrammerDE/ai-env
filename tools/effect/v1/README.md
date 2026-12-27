@@ -1,4 +1,34 @@
-# Check Promise chains in an Effect project
+# Check an Effect project's lint setup
+
+## Update the compiler and linter together
+
+Add the [Renovate preset](renovate.json) after general dependency groups in
+`extends`. Replace `COMMIT` with the full commit ID you reviewed in this
+repository. Renovate reads the preset when it checks for updates. Project
+installs and hooks use the lockfile.
+
+```json
+{
+  "extends": [
+    "config:recommended",
+    "group:allNonMajor",
+    "github>AlexProgrammerDE/ai-env//tools/effect/v1/renovate#COMMIT"
+  ]
+}
+```
+
+The preset groups `@effect/tsgo`, `oxlint` and `tsrs`. Renovate waits until
+at least two can change together. Keep any project-specific exclusions in
+the project's own rules. A group can still contain incompatible builds.
+
+For a proposed update, read the supported versions in the patcher's README.
+Update all three pins as needed and regenerate the lockfile. In a clean
+checkout, run the frozen install, prepare script, lint and typechecks before
+starting platform builds. If the patcher rejects a binary, compare the
+installed version with the choices in its error. Keep the last working set
+until the proposed set passes.
+
+## Test Promise chains
 
 Use the project directory that contains `.oxlint-effect.json` and
 `lint/effect-native.mjs`. Install that project's locked dependencies first.

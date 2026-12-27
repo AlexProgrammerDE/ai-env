@@ -21,8 +21,8 @@ same name. Confirm your checkout with `git status --short --branch`.
    For a stalled CI job, compare its requested runner labels with available
    runners. Record queue time separately from the duration of a failing step.
 
-The [Effect lint fixture](tools/effect/v1/README.md) checks a project's local
-rules without changing its dependencies.
+The [Effect lint setup](tools/effect/v1/README.md) includes a Renovate preset
+for compatible compiler updates and a fixture for local lint rules.
 
 ## Optional workstation setup
 

@@ -1,0 +1,23 @@
+import { Effect, Stream, Effect as Task, Stream as Feed } from "effect";
+import * as E from "effect/Effect";
+import * as S from "effect/Stream";
+import * as Library from "effect";
+import { Effect as Other } from "another-library";
+import type { Stream as TypeOnly } from "effect";
+Effect.catch(recover);
+Stream["catch"](recover);
+Task["catch"](recover);
+Feed.catch(recover);
+E.catch(recover);
+S["catch"](recover);
+Library.Effect.catch(recover);
+Library["Stream"].catch(recover);
+Other.catch(recover); // report
+TypeOnly.catch(recover); // report
+pending.then(String); // report
+pending["finally"](cleanup); // report
+pending?.catch(recover); // report
+function shadow(Effect) { return Effect.catch(recover); } // report
+function alias(Feed) { return Feed["catch"](recover); } // report
+function local() { const Stream = pending; return Stream.catch(recover); } // report
+function inner(Library) { return Library.Stream.catch(recover); } // report

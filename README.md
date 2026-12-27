@@ -1,9 +1,37 @@
 # ai-env
 🧠 Configuration for my AI tools
 
-## Setup command
+## Start with one project
 
-### Linux/macOS
+Use the clone URL from the project's current host. Check `git remote get-url origin`
+against that URL before you fetch. Older mirrors can still have a branch with the
+same name. Confirm your checkout with `git status --short --branch`.
+
+1. Read the project's `AGENTS.md`, runtime version files and build workflow.
+   Install the versions that the project uses. Check `packageManager` before
+   using a global Bun installation.
+2. Install from the lockfile in the checkout where you will work. For a Bun
+   project, run `bun install --frozen-lockfile` from its package root. A linked
+   worktree shares Git metadata, but it needs its own dependencies.
+3. If the project uses Lefthook, run `bunx --no-install lefthook install`,
+   `bunx --no-install lefthook validate` and
+   `bunx --no-install lefthook check-install`. Check the executable hooks in
+   the directory reported by `git rev-parse --git-path hooks`.
+4. Run the focused test for the change, then the project's required checks.
+   For a stalled CI job, compare its requested runner labels with available
+   runners. Record queue time separately from the duration of a failing step.
+
+The [Effect lint fixture](tools/effect/v1/README.md) checks a project's local
+rules without changing its dependencies.
+
+## Optional workstation setup
+
+Choose the tools you use. The examples below include personal Git settings,
+desktop packages and OS-specific commands. Review each command before you run it.
+
+### Linux and macOS
+
+The `dnf` commands are for Fedora. Skip them on macOS.
 
 ```bash
 curl -fsSL https://claude.ai/install.sh | bash

@@ -370,6 +370,45 @@ npx -y rea-agents setup --yes --all-detected
 stripe agent setup
 ```
 
+### Proton Mail in T3 Code on Fedora
+
+Sign in to [Proton Mail Bridge](#linux-log-into-proton-tools) and keep it
+running on the same machine as T3 Code. Use Python 3.12 or later to install
+[protonmail-mcp v0.4.0](https://github.com/mattias242/protonmail-mcp-server/tree/v0.4.0).
+
+```bash
+pipx install "git+https://github.com/mattias242/protonmail-mcp-server@v0.4.0"
+command -v protonmail-mcp
+```
+
+In T3 Code, open **Settings → Tools** and select the project that needs mail
+access. Add a command server named `protonmail`. Set the command to
+`/usr/bin/env` and add two arguments in order:
+
+1. `-C/`
+2. The absolute path from `command -v protonmail-mcp`.
+
+This starts the server in `/` so it does not load the project's `.env` file.
+Leave **Start with every session** off. Set these environment variables in
+T3 Code and mark both credentials as **Secret**.
+
+| Variable | Value |
+| --- | --- |
+| `PROTONMAIL_USERNAME` | Username from Bridge |
+| `PROTONMAIL_PASSWORD` | Password from Bridge. Never use your Proton account password. |
+| `PROTONMAIL_IMAP_HOST` | `127.0.0.1` |
+| `PROTONMAIL_IMAP_PORT` | IMAP port from Bridge, usually `1143` |
+| `PROTONMAIL_READ_ONLY` | `true` |
+| `PROTONMAIL_SEND_MODE` | `disabled` |
+| `PROTONMAIL_WATCH_ENABLED` | `false` |
+
+This release uses plain IMAP. Keep the connection on localhost.
+Read-only mode blocks mailbox changes and sending. The agent can still read
+messages and save attachments locally.
+
+Start a new thread in the project. Ask the agent to list the folders and
+unread counts without opening any messages.
+
 ### REA on Fedora
 
 The main install command includes the Fedora packages for REA.

@@ -372,42 +372,66 @@ stripe agent setup
 
 ### Proton Mail in T3 Code on Fedora
 
-Sign in to [Proton Mail Bridge](#linux-log-into-proton-tools) and keep it
-running on the same machine as T3 Code. Use Python 3.12 or later to install
-[protonmail-mcp v0.4.0](https://github.com/mattias242/protonmail-mcp-server/tree/v0.4.0).
+This setup gives **every project** access to your mailbox. Agents can send,
+move, and delete mail. The server has no recipient allowlist, recipient limit,
+or hourly sending limit. Each session starts an inbox watcher.
+
+#### Install the server and launcher
+
+Run these commands from the repository root with Python 3.12 or later.
+The [launcher](tools/protonmail-mcp/launch.py) adapts
+[protonmail-mcp v0.4.0](https://github.com/mattias242/protonmail-mcp-server/tree/v0.4.0)
+to use STARTTLS on Bridge's SMTP port. Test the launcher again after any upgrade.
 
 ```bash
+sudo dnf install pipx libsecret openssl
 pipx install "git+https://github.com/mattias242/protonmail-mcp-server@v0.4.0"
-command -v protonmail-mcp
+install -d -m 700 "$HOME/.local/share/protonmail-mcp"
+install -m 600 tools/protonmail-mcp/launch.py "$HOME/.local/share/protonmail-mcp/launch.py"
+pipx environment --value PIPX_LOCAL_VENVS
 ```
 
-In T3 Code, open **Settings → Tools** and select the project that needs mail
-access. Add a command server named `protonmail`. Set the command to
-`/usr/bin/env` and add two arguments in order:
+#### Save the Bridge credentials and certificate
 
-1. `-C/`
-2. The absolute path from `command -v protonmail-mcp`.
+[Sign in to Bridge](#linux-log-into-proton-tools) on the T3 Code machine.
+Run `info` at the Bridge prompt after the account connects.
+Keep Bridge open. The launcher expects plain IMAP on `127.0.0.1:1143`
+and SMTP with STARTTLS on `127.0.0.1:1025`.
 
-This starts the server in `/` so it does not load the project's `.env` file.
-Leave **Start with every session** off. Set these environment variables in
-T3 Code and mark both credentials as **Secret**.
+In a second terminal, run each command separately. At each hidden prompt,
+enter the corresponding value from `info`. Use the password that Bridge
+generated. Never enter your Proton account password here.
 
-| Variable | Value |
-| --- | --- |
-| `PROTONMAIL_USERNAME` | Username from Bridge |
-| `PROTONMAIL_PASSWORD` | Password from Bridge. Never use your Proton account password. |
-| `PROTONMAIL_IMAP_HOST` | `127.0.0.1` |
-| `PROTONMAIL_IMAP_PORT` | IMAP port from Bridge, usually `1143` |
-| `PROTONMAIL_READ_ONLY` | `true` |
-| `PROTONMAIL_SEND_MODE` | `disabled` |
-| `PROTONMAIL_WATCH_ENABLED` | `false` |
+```bash
+secret-tool store --label="Proton Mail Bridge for T3 Code (username)" application t3-protonmail-mcp field username
+secret-tool store --label="Proton Mail Bridge for T3 Code (password)" application t3-protonmail-mcp field password
+```
 
-This release uses plain IMAP. Keep the connection on localhost.
-Read-only mode blocks mailbox changes and sending. The agent can still read
-messages and save attachments locally.
+Run `ss -ltnp 'sport = :1025'` and confirm that `bridge` owns the local
+listener. Save its public certificate for SMTP verification. Repeat this step
+if Bridge replaces its certificate.
 
-Start a new thread in the project. Ask the agent to list the folders and
-unread counts without opening any messages.
+```bash
+openssl s_client -connect 127.0.0.1:1025 -starttls smtp </dev/null |
+  openssl x509 -out "$HOME/.local/share/protonmail-mcp/bridge.pem"
+```
+
+#### Register the server and test it
+
+In T3 Code, open **Settings → Tools** for the local environment.
+Add a command server named `protonmail` at the environment level.
+Copy the command, both arguments, and all environment variables from
+[the T3 configuration](tools/protonmail-mcp/t3.json). Keep the recipient
+allowlist empty. Adjust `/home/alex` and the pipx path for your machine.
+Enable **Start with every session**.
+
+The launcher reads both credentials from the unlocked desktop keyring.
+It starts Bridge through systemd if the IMAP port is closed.
+If you started Bridge in the terminal for setup, exit its CLI before the test.
+
+Start a new thread and ask the agent to call `get_mailbox_status` and
+`check_new_emails` for `INBOX`. Confirm that the second result reports
+`watcher` as its source. Neither call changes mail or tests delivery.
 
 ### REA on Fedora
 

@@ -1,0 +1,28 @@
+{
+  "mcpServers": {
+    "protonmail": {
+      "enabled": true,
+      "command": "/home/alex/.local/share/pipx/venvs/protonmail-mcp/bin/python",
+      "args": [
+        "-I",
+        "/home/alex/.local/share/protonmail-mcp/launch.py"
+      ],
+      "eager": true,
+      "env": {
+        "PROTONMAIL_IMAP_HOST": "127.0.0.1",
+        "PROTONMAIL_IMAP_PORT": "1143",
+        "PROTONMAIL_SMTP_HOST": "127.0.0.1",
+        "PROTONMAIL_SMTP_PORT": "1025",
+        "PROTONMAIL_VERIFY_SSL": "true",
+        "PROTONMAIL_SMTP_CA_CERT": "/home/alex/.local/share/protonmail-mcp/bridge.pem",
+        "PROTONMAIL_READ_ONLY": "false",
+        "PROTONMAIL_SEND_MODE": "send",
+        "PROTONMAIL_ALLOWED_RECIPIENTS": "",
+        "PROTONMAIL_MAX_RECIPIENTS": "0",
+        "PROTONMAIL_MAX_SENDS_PER_HOUR": "0",
+        "PROTONMAIL_WATCH_ENABLED": "true",
+        "PROTONMAIL_WATCH_MAILBOXES": "INBOX"
+      }
+    }
+  }
+}
